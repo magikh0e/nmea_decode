@@ -516,7 +516,26 @@ def open_source(spec):
 # --------------------------------------------------------------------------- main
 
 
+def utf8_output():
+    """Write UTF-8 even where Python's default can't hold the output.
+
+    On Windows, output that's piped or redirected (Git Bash, a file, another
+    program) defaults to the ANSI code page, usually cp1252, which has no box
+    drawing characters. The --fix header then dies with UnicodeEncodeError
+    and the degree and middle-dot signs come out garbled. Linux, macOS and a
+    real Windows console are already UTF-8, so they're left alone.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        enc = (getattr(stream, "encoding", None) or "").lower().replace("-", "").replace("_", "")
+        if enc != "utf8" and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
 def main():
+    utf8_output()
     ap = argparse.ArgumentParser(description="Decode NMEA 0183 sentences.",
                                  formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog=__doc__.split("Sources:")[1])
